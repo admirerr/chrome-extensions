@@ -13,7 +13,8 @@ ChatGPT script that auto-pastes the prompt and hits send.
 ## How it works
 
 1. Open any LeetCode problem (for example `leetcode.com/problems/two-sum/`).
-   A vertical **Analyze** tab appears on the right edge of the page.
+   A green **Analyze** pill with a sparkle icon appears on the right edge of
+   the page, vertically centered. It shows as soon as the page loads.
 2. Click it (or press `Alt+Shift+A`). The extension extracts:
    - the problem title, difficulty and topic tags,
    - the full problem statement (examples and constraints included),

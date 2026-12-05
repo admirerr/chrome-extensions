@@ -42,65 +42,67 @@ function showToast(message, ms = 3500) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Create the vertical Analyze tab (same look as TUF Copilot)
+// 2. Create the Analyze button (green pill on the right edge, hard to miss)
 // ---------------------------------------------------------------------------
+// The button used to wait for `main h1` before appearing. That was the bug:
+// on LeetCode the title renders after the content script runs (React SPA),
+// so the button often never showed up. The button now appears as soon as
+// the page loads - the title/description/code are read at CLICK time, with
+// fallbacks, so the button does not need the DOM to be ready.
 function isProblemPage() {
-  return /\/problems\/[^/]+\/(description\/?)?$/.test(window.location.pathname);
+  // Lenient: any /problems/<slug> URL. The content script only runs on
+  // leetcode.com/problems/* anyway; this just excludes the problem list page.
+  return /\/problems\/[^/]+/.test(window.location.pathname);
 }
 
 function createButton() {
   if (document.getElementById('lc-copilot-btn')) return;
   if (!isProblemPage()) return;
-  if (!document.querySelector('main h1')) return;
+  if (!document.body) return;
 
   const btn = document.createElement('button');
   btn.id = 'lc-copilot-btn';
+  btn.type = 'button';
   btn.title = 'Analyze with ChatGPT (Alt+Shift+A)';
 
+  // Solid white sparkle icon + "Analyze" text, horizontal. Bright green so
+  // it stands out against LeetCode's dark theme.
   btn.innerHTML = `
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(90deg); margin-bottom: 4px;">
-            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
-        </svg>
-        Analyze
-    `;
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink: 0;">
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+    </svg>
+    <span>Analyze</span>
+  `;
 
   Object.assign(btn.style, {
     position: 'fixed',
-    bottom: '30px',
+    top: '50%',
     right: '0px',
-    zIndex: '99999',
-    padding: '14px 6px',
-    backgroundColor: 'rgba(20, 20, 23, 0.9)',
-    color: '#e5e7eb',
-    border: '1px solid #374151',
-    borderRight: 'none',
-    borderRadius: '8px 0 0 8px',
-    cursor: 'pointer',
-    fontWeight: '600',
-    fontSize: '13px',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-    backdropFilter: 'blur(8px)',
-    boxShadow: '-4px 0px 12px rgba(0,0,0,0.3)',
-    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+    transform: 'translateY(-50%)',
+    zIndex: '999999',
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    writingMode: 'vertical-rl',
-    textOrientation: 'mixed',
-    WebkitFontSmoothing: 'antialiased',
+    gap: '8px',
+    padding: '12px 16px 12px 14px',
+    backgroundColor: '#10a37f',
+    color: '#ffffff',
+    border: 'none',
+    borderRadius: '12px 0 0 12px',
+    cursor: 'pointer',
+    fontWeight: '700',
+    fontSize: '14px',
+    fontFamily: 'system-ui, -apple-system, sans-serif',
+    boxShadow: '-4px 4px 16px rgba(0,0,0,0.45)',
+    transition: 'background-color 0.2s ease, padding-right 0.2s ease',
   });
 
   btn.onmouseover = () => {
-    btn.style.backgroundColor = '#10a37f';
-    btn.style.borderColor = '#10a37f';
-    btn.style.color = '#ffffff';
-    btn.style.paddingRight = '12px';
+    btn.style.backgroundColor = '#0d8a6b';
+    btn.style.paddingRight = '22px';
   };
   btn.onmouseout = () => {
-    btn.style.backgroundColor = 'rgba(20, 20, 23, 0.9)';
-    btn.style.borderColor = '#374151';
-    btn.style.color = '#e5e7eb';
-    btn.style.paddingRight = '6px';
+    btn.style.backgroundColor = '#10a37f';
+    btn.style.paddingRight = '16px';
   };
 
   btn.addEventListener('click', handleAnalyzeClick);
@@ -414,7 +416,7 @@ ${description}
 async function handleAnalyzeClick() {
   const btn = document.getElementById('lc-copilot-btn');
   const originalHTML = btn ? btn.innerHTML : '';
-  if (btn) btn.innerHTML = '⏳...';
+  if (btn) btn.innerHTML = '<span>Analyzing...</span>';
 
   try {
     if (!chrome || !chrome.storage || !chrome.storage.local) {
@@ -456,12 +458,15 @@ async function handleAnalyzeClick() {
   }
 }
 
+// Inject now (document_idle, so body exists) and keep polling as a backup
+// in case something removes the button.
+createButton();
 setInterval(createButton, 1500);
 
-// Keyboard shortcut: Alt+Shift+A
+// Keyboard shortcut: Alt+Shift+A (works even if the button was removed)
 window.addEventListener('keydown', (e) => {
   if (e.altKey && e.shiftKey && (e.key === 'a' || e.key === 'A')) {
-    if (!document.getElementById('lc-copilot-btn')) return;
+    if (!isProblemPage()) return;
     e.preventDefault();
     handleAnalyzeClick();
   }
