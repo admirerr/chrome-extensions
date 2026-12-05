@@ -56,13 +56,20 @@ function isProblemPage() {
 }
 
 function createButton() {
-  if (document.getElementById('lc-copilot-btn')) return;
   if (!isProblemPage()) return;
   if (!document.body) return;
+  // If an old-version button is on the page (from the previous build, which
+  // used the same id), remove it so it cannot block the new one.
+  const existing = document.getElementById('lc-copilot-btn');
+  if (existing) {
+    if (existing.dataset.version === '2') return; // new button already here
+    existing.remove();
+  }
 
   const btn = document.createElement('button');
   btn.id = 'lc-copilot-btn';
   btn.type = 'button';
+  btn.dataset.version = '2';
   btn.title = 'Analyze with ChatGPT (Alt+Shift+A)';
 
   // Solid white sparkle icon + "Analyze" text, horizontal. Bright green so
@@ -71,19 +78,31 @@ function createButton() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink: 0;">
       <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
     </svg>
-    <span>Analyze</span>
+    <span style="white-space: nowrap;">Analyze</span>
   `;
 
+  // Fixed size and nowrap so LeetCode's own CSS can never squeeze the button
+  // down to a sliver. The layout properties use !important so no page
+  // stylesheet can override them.
+  const set = (prop, value, important) => {
+    if (important) btn.style.setProperty(prop, value, 'important');
+    else btn.style.setProperty(prop, value);
+  };
+  set('position', 'fixed', true);
+  set('display', 'flex', true);
+  set('z-index', '999999', true);
+  set('top', '50%', true);
+  set('right', '0px', true);
+  set('transform', 'translateY(-50%)', true);
   Object.assign(btn.style, {
-    position: 'fixed',
-    top: '50%',
-    right: '0px',
-    transform: 'translateY(-50%)',
-    zIndex: '999999',
-    display: 'flex',
     alignItems: 'center',
     gap: '8px',
+    minWidth: '150px',
+    height: '48px',
     padding: '12px 16px 12px 14px',
+    boxSizing: 'border-box',
+    whiteSpace: 'nowrap',
+    overflow: 'visible',
     backgroundColor: '#10a37f',
     color: '#ffffff',
     border: 'none',
