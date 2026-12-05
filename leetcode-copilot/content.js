@@ -42,13 +42,13 @@ function showToast(message, ms = 3500) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Create the Analyze button (green pill on the right edge, hard to miss)
+// 2. Create the vertical Analyze tab (the original hovering tab)
 // ---------------------------------------------------------------------------
-// The button used to wait for `main h1` before appearing. That was the bug:
-// on LeetCode the title renders after the content script runs (React SPA),
-// so the button often never showed up. The button now appears as soon as
-// the page loads - the title/description/code are read at CLICK time, with
-// fallbacks, so the button does not need the DOM to be ready.
+// The tab shows as soon as the page loads. It used to wait for `main h1`
+// before appearing, but on LeetCode the title renders after the content
+// script runs (React SPA), so the tab often never showed up. The
+// title/description/code are read at CLICK time, with fallbacks, so the tab
+// does not need the DOM to be ready.
 function isProblemPage() {
   // Lenient: any /problems/<slug> URL. The content script only runs on
   // leetcode.com/problems/* anyway; this just excludes the problem list page.
@@ -58,70 +58,65 @@ function isProblemPage() {
 function createButton() {
   if (!isProblemPage()) return;
   if (!document.body) return;
-  // If an old-version button is on the page (from the previous build, which
-  // used the same id), remove it so it cannot block the new one.
+  // If a different-version button is on the page (e.g. the green pill from
+  // the interim build, which used the same id), remove it so it cannot block
+  // this tab.
   const existing = document.getElementById('lc-copilot-btn');
   if (existing) {
-    if (existing.dataset.version === '2') return; // new button already here
+    if (existing.dataset.version === '3') return; // this tab already here
     existing.remove();
   }
 
   const btn = document.createElement('button');
   btn.id = 'lc-copilot-btn';
   btn.type = 'button';
-  btn.dataset.version = '2';
+  btn.dataset.version = '3';
   btn.title = 'Analyze with ChatGPT (Alt+Shift+A)';
 
-  // Solid white sparkle icon + "Analyze" text, horizontal. Bright green so
-  // it stands out against LeetCode's dark theme.
   btn.innerHTML = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink: 0;">
-      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
-    </svg>
-    <span style="white-space: nowrap;">Analyze</span>
-  `;
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(90deg); margin-bottom: 4px;">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+        </svg>
+        Analyze
+    `;
 
-  // Fixed size and nowrap so LeetCode's own CSS can never squeeze the button
-  // down to a sliver. The layout properties use !important so no page
-  // stylesheet can override them.
-  const set = (prop, value, important) => {
-    if (important) btn.style.setProperty(prop, value, 'important');
-    else btn.style.setProperty(prop, value);
-  };
-  set('position', 'fixed', true);
-  set('display', 'flex', true);
-  set('z-index', '999999', true);
-  set('top', '50%', true);
-  set('right', '0px', true);
-  set('transform', 'translateY(-50%)', true);
   Object.assign(btn.style, {
-    alignItems: 'center',
-    gap: '8px',
-    minWidth: '150px',
-    height: '48px',
-    padding: '12px 16px 12px 14px',
-    boxSizing: 'border-box',
-    whiteSpace: 'nowrap',
-    overflow: 'visible',
-    backgroundColor: '#10a37f',
-    color: '#ffffff',
-    border: 'none',
-    borderRadius: '12px 0 0 12px',
+    position: 'fixed',
+    bottom: '30px',
+    right: '0px',
+    zIndex: '99999',
+    padding: '14px 6px',
+    backgroundColor: 'rgba(20, 20, 23, 0.9)',
+    color: '#e5e7eb',
+    border: '1px solid #374151',
+    borderRight: 'none',
+    borderRadius: '8px 0 0 8px',
     cursor: 'pointer',
-    fontWeight: '700',
-    fontSize: '14px',
+    fontWeight: '600',
+    fontSize: '13px',
     fontFamily: 'system-ui, -apple-system, sans-serif',
-    boxShadow: '-4px 4px 16px rgba(0,0,0,0.45)',
-    transition: 'background-color 0.2s ease, padding-right 0.2s ease',
+    backdropFilter: 'blur(8px)',
+    boxShadow: '-4px 0px 12px rgba(0,0,0,0.3)',
+    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    writingMode: 'vertical-rl',
+    textOrientation: 'mixed',
+    WebkitFontSmoothing: 'antialiased',
   });
 
   btn.onmouseover = () => {
-    btn.style.backgroundColor = '#0d8a6b';
-    btn.style.paddingRight = '22px';
+    btn.style.backgroundColor = '#10a37f';
+    btn.style.borderColor = '#10a37f';
+    btn.style.color = '#ffffff';
+    btn.style.paddingRight = '12px';
   };
   btn.onmouseout = () => {
-    btn.style.backgroundColor = '#10a37f';
-    btn.style.paddingRight = '16px';
+    btn.style.backgroundColor = 'rgba(20, 20, 23, 0.9)';
+    btn.style.borderColor = '#374151';
+    btn.style.color = '#e5e7eb';
+    btn.style.paddingRight = '6px';
   };
 
   btn.addEventListener('click', handleAnalyzeClick);
@@ -435,7 +430,7 @@ ${description}
 async function handleAnalyzeClick() {
   const btn = document.getElementById('lc-copilot-btn');
   const originalHTML = btn ? btn.innerHTML : '';
-  if (btn) btn.innerHTML = '<span>Analyzing...</span>';
+  if (btn) btn.innerHTML = '⏳...';
 
   try {
     if (!chrome || !chrome.storage || !chrome.storage.local) {
